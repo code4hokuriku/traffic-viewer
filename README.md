@@ -4,6 +4,10 @@
 
 **▶ https://code4hokuriku.github.io/traffic-viewer/**
 
+![概要: 指標と交通量指数の推移（1年前と比較）](docs/screenshot-overview.png)
+
+![観測点マップと観測点の詳細](docs/screenshot-map.png)
+
 ## 機能
 
 - 車種（全車／小型／大型／車種判別不能）・方向・地域・道路種別・観測方式・期間で絞り込み
