@@ -31,3 +31,9 @@ git -C src_repo sparse-checkout set data_processed
 node preprocess.js          # → data/traffic.json
 python3 -m http.server 8000 # → http://localhost:8000/
 ```
+
+## ライセンス
+
+アプリケーションのソースコードは [MIT License](LICENSE) です。
+
+`data/traffic.json` は JARTIC オープン交通データを加工したものです。利用にあたっては、出典元の [JARTIC オープン交通データ](https://www.jartic-open-traffic.org/) の利用条件に従ってください。
