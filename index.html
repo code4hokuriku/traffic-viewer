@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic Viewer — 全国 常時観測点 交通量分析</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1>Traffic Viewer</h1>
+    <p class="sub">JARTIC オープン交通データ（常時観測点・日次集計）の分析 — <span id="meta">読み込み中…</span></p>
+  </div>
+  <button id="theme" type="button" title="ライト/ダーク切替">◐</button>
+</header>
+
+<section class="filters" aria-label="フィルタ">
+  <label>車種 <select id="f-veh">
+    <option value="all">全車</option><option value="s">小型車</option><option value="l">大型車</option><option value="u">車種判別不能</option>
+  </select></label>
+  <label>方向 <select id="f-dir">
+    <option value="both">両方向</option><option value="u">上り</option><option value="d">下り</option>
+  </select></label>
+  <label>地域 <select id="f-region"><option value="">すべて</option></select></label>
+  <label>道路種別 <select id="f-road"><option value="">すべて</option></select></label>
+  <label>観測方式 <select id="f-cam">
+    <option value="">すべて</option><option value="0">トラカン（ループ等）</option><option value="1">CCTV画像</option>
+  </select></label>
+  <label>期間 <input type="date" id="f-from"> 〜 <input type="date" id="f-to"></label>
+  <div class="presets" id="presets"></div>
+  <label>比較 <select id="f-cmp">
+    <option value="prev">直前の同じ長さの期間</option>
+    <option value="yoy">前年同期（364日前・曜日一致）</option>
+  </select></label>
+</section>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="grid">
+  <div class="card wide">
+    <div class="card-head">
+      <h2>全体の推移</h2>
+      <div class="seg" id="trend-mode">
+        <button data-v="index" class="on">交通量指数</button><button data-v="mean">地点平均（台/日）</button>
+      </div>
+    </div>
+    <p class="note" id="trend-note"></p>
+    <div class="chart" id="c-trend"></div>
+    <div class="legend" id="trend-legend"></div>
+  </div>
+
+  <div class="card">
+    <h2>曜日別の交通量指数</h2>
+    <p class="note">各地点の期間平均＝100 としたときの曜日平均</p>
+    <div class="chart" id="c-dow"></div>
+  </div>
+
+  <div class="card">
+    <h2>地域別 地点平均日交通量</h2>
+    <p class="note">期間内の1地点あたり平均（台/日）</p>
+    <div class="chart" id="c-region"></div>
+  </div>
+
+  <div class="card wide">
+    <h2>カレンダー（日別の交通量指数）</h2>
+    <p class="note">100 が平常。祝日・連休・荒天などで低下した日が見つかります。</p>
+    <div id="c-cal" class="cal"></div>
+  </div>
+
+  <div class="card map-card">
+    <div class="card-head">
+      <h2>観測点マップ</h2>
+      <div class="seg" id="map-mode">
+        <button data-v="vol" class="on">平均交通量</button><button data-v="chg">増減率</button><button data-v="large">大型車比率</button>
+      </div>
+    </div>
+    <div id="map"></div>
+    <div class="legend" id="map-legend"></div>
+  </div>
+
+  <div class="card detail-card">
+    <h2 id="d-title">観測点の詳細</h2>
+    <p class="note" id="d-sub">地図または表の観測点をクリックしてください。</p>
+    <div class="chart" id="c-point"></div>
+    <div class="legend" id="point-legend"></div>
+    <div class="chart small" id="c-point-dow"></div>
+  </div>
+
+  <div class="card wide">
+    <div class="card-head">
+      <h2>観測点ランキング</h2>
+      <input type="search" id="q" placeholder="観測点コードで検索">
+    </div>
+    <div class="table-wrap">
+      <table id="tbl">
+        <thead><tr>
+          <th data-k="rank">#</th>
+          <th data-k="code">観測点コード</th>
+          <th data-k="region">地域</th>
+          <th data-k="road">道路種別</th>
+          <th data-k="cam">方式</th>
+          <th data-k="avg" class="num">平均交通量<br><small>台/日</small></th>
+          <th data-k="chg" class="num">増減率<br><small>比較期間比</small></th>
+          <th data-k="large" class="num">大型車比率</th>
+          <th data-k="up" class="num">上り比率</th>
+          <th data-k="cover" class="num">データ日数</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note" id="tbl-note"></p>
+  </div>
+</section>
+
+<footer>
+  データ: <a href="https://www.jartic-open-traffic.org/">JARTIC オープン交通データ</a>（日本道路交通情報センター）を
+  <a href="https://github.com/code4fukui/opentraffic">code4fukui/opentraffic</a> が日次集計したもの。
+  小型・大型・車種判別不能の別、上り・下りの別に集計できます。日交通量は 5分間データの取得枠数（count）で 288 枠に補正した推定値です（取得率 50% 未満の日は欠測扱い）。
+</footer>
+
+<div id="tip" class="tip" hidden></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

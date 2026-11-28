@@ -1,0 +1,46 @@
+name: Daily update
+
+on:
+  schedule:
+    # 毎日 4:30 JST（UTC=JST-9）。上流 code4fukui/opentraffic の更新（2:11 JST）の後に実行
+    - cron: '30 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch data_processed from code4fukui/opentraffic
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/code4fukui/opentraffic.git src_repo
+          git -C src_repo sparse-checkout set data_processed
+          echo "files: $(ls src_repo/data_processed | wc -l)"
+
+      - name: Build data/traffic.json
+        run: node preprocess.js src_repo/data_processed data/traffic.json
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/traffic.json
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          last=$(ls src_repo/data_processed | sort | tail -1 | cut -c1-8)
+          git commit -m "update data (to ${last})"
+          git push
