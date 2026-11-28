@@ -4,9 +4,7 @@
 
 **▶ https://code4hokuriku.github.io/traffic-viewer/**
 
-![概要: 指標と交通量指数の推移（1年前と比較）](docs/screenshot-overview.png)
-
-![観測点マップと観測点の詳細](docs/screenshot-map.png)
+![Traffic Viewer の画面](docs/screenshot.png)
 
 ## 機能
 
